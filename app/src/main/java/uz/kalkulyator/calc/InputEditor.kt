@@ -36,6 +36,8 @@ object InputEditor {
 
     fun appendSquare(expr: String): String = if (endsWithValue(expr)) "$expr^2" else expr
 
+    fun appendFactorial(expr: String): String = if (endsWithValue(expr)) "$expr!" else expr
+
     // name is a function name like "sin", or "√"
     fun appendFunction(expr: String, name: String): String =
         if (startsNewValue(expr)) "$expr$name(" else "$expr×$name("
@@ -63,12 +65,12 @@ object InputEditor {
 
     private fun endsWithValue(expr: String): Boolean {
         val last = expr.lastOrNull() ?: return false
-        return last in '0'..'9' || last == ')' || last == '.' || last == '%' || last in CONSTANTS
+        return last in '0'..'9' || last == ')' || last == '.' || last == '%' || last == '!' || last in CONSTANTS
     }
 
     private fun endsWithValueCloser(expr: String): Boolean {
         val last = expr.lastOrNull() ?: return false
-        return last == ')' || last == '%' || last in CONSTANTS
+        return last == ')' || last == '%' || last == '!' || last in CONSTANTS
     }
 
     private fun currentNumber(expr: String) = expr.takeLastWhile { it in '0'..'9' || it == '.' }

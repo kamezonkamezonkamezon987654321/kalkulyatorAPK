@@ -36,6 +36,8 @@ class InputEditorTest {
     @Test fun backspaceRemovesArcsinWhole() = assertEquals("2×", InputEditor.backspace("2×arcsin("))
     @Test fun backspaceRemovesArcctgWhole() = assertEquals("", InputEditor.backspace("arcctg("))
     @Test fun backspaceRemovesCtgWhole() = assertEquals("1+", InputEditor.backspace("1+ctg("))
+    @Test fun backspaceRemovesCosecWhole() = assertEquals("", InputEditor.backspace("cosec("))
+    @Test fun backspaceRemovesArccosecWhole() = assertEquals("2×", InputEditor.backspace("2×arccosec("))
 
     @Test fun functionOnEmpty() = assertEquals("sin(", InputEditor.appendFunction("", "sin"))
     @Test fun functionAfterDigitMultiplies() = assertEquals("2×cos(", InputEditor.appendFunction("2", "cos"))
@@ -51,4 +53,7 @@ class InputEditorTest {
     @Test fun negativeExponentAllowed() = assertEquals("5^−", InputEditor.appendOperator("5^", '−'))
     @Test fun powerReplacesOperator() = assertEquals("5^", InputEditor.appendOperator("5+", '^'))
     @Test fun closeParenAfterPowerIgnored() = assertEquals("(5^", InputEditor.closeParen("(5^"))
+    @Test fun factorialAfterDigit() = assertEquals("5!", InputEditor.appendFactorial("5"))
+    @Test fun factorialAfterOperatorIgnored() = assertEquals("5+", InputEditor.appendFactorial("5+"))
+    @Test fun digitAfterFactorialMultiplies() = assertEquals("5!×3", InputEditor.appendDigit("5!", '3'))
 }

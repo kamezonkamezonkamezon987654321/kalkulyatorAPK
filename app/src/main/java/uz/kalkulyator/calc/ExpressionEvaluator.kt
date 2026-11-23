@@ -21,11 +21,12 @@ object ExpressionEvaluator {
     // Double-based functions return values like 1.2e-16 for sin(180°); treat these as exact zero.
     private const val ZERO_EPS = 1e-12
     private const val MAX_EXACT_POWER = 9999
+    private const val MAX_FACTORIAL = 1000
 
     // "tan" is kept as an alias of "tg" so expressions saved in older history still evaluate.
     val FUNCTIONS = listOf(
-        "sin", "cos", "tg", "ctg", "tan",
-        "arcsin", "arccos", "arctg", "arcctg",
+        "sin", "cos", "tg", "ctg", "tan", "sec", "cosec",
+        "arcsin", "arccos", "arctg", "arcctg", "arcsec", "arccosec",
         "log", "ln",
     )
 
@@ -124,11 +125,22 @@ object ExpressionEvaluator {
 
         private fun parsePostfix(): BigDecimal {
             var value = parsePrimary()
-            while (pos < s.length && s[pos] == '%') {
+            while (pos < s.length && (s[pos] == '%' || s[pos] == '!')) {
+                value = if (s[pos] == '%') value.divide(HUNDRED, CALC_MC) else factorial(value)
                 pos++
-                value = value.divide(HUNDRED, CALC_MC)
             }
             return value
+        }
+
+        private fun factorial(value: BigDecimal): BigDecimal {
+            if (value.signum() < 0 || value.stripTrailingZeros().scale() > 0) {
+                throw CalcException("Faktorial faqat butun musbat sonlar uchun")
+            }
+            val n = value.intValueExact()
+            if (n > MAX_FACTORIAL) throw CalcException("Son juda katta (maksimum $MAX_FACTORIAL!)")
+            var result = BigDecimal.ONE
+            for (i in 2..n) result = result.multiply(BigDecimal(i))
+            return result
         }
 
         private fun parsePrimary(): BigDecimal {
@@ -165,8 +177,8 @@ object ExpressionEvaluator {
             pos++
             val arg = parseGroupRest()
             return when (word) {
-                "sin", "cos", "tg", "ctg", "tan" -> trig(word, arg)
-                "arcsin", "arccos", "arctg", "arcctg" -> inverseTrig(word, arg)
+                "sin", "cos", "tg", "ctg", "tan", "sec", "cosec" -> trig(word, arg)
+                "arcsin", "arccos", "arctg", "arcctg", "arcsec", "arccosec" -> inverseTrig(word, arg)
                 "log" -> logarithm(arg, Math::log10)
                 else -> logarithm(arg, Math::log)
             }
@@ -189,6 +201,14 @@ object ExpressionEvaluator {
                     if (abs(Math.sin(rad)) < ZERO_EPS) throw CalcException("ctg aniqlanmagan")
                     Math.cos(rad) / Math.sin(rad)
                 }
+                "sec" -> {
+                    if (abs(Math.cos(rad)) < ZERO_EPS) throw CalcException("sec aniqlanmagan")
+                    1.0 / Math.cos(rad)
+                }
+                "cosec" -> {
+                    if (abs(Math.sin(rad)) < ZERO_EPS) throw CalcException("cosec aniqlanmagan")
+                    1.0 / Math.sin(rad)
+                }
                 else -> {
                     if (abs(Math.cos(rad)) < ZERO_EPS) throw CalcException("tg aniqlanmagan")
                     Math.tan(rad)
@@ -199,12 +219,17 @@ object ExpressionEvaluator {
 
         private fun inverseTrig(name: String, arg: BigDecimal): BigDecimal {
             val x = arg.toDouble()
-            if ((name == "arcsin" || name == "arccos") && abs(x) > 1.0) {
-                throw CalcException("$name uchun son −1 dan 1 gacha bo'lishi kerak")
+            val outOfRange = when (name) {
+                "arcsin", "arccos" -> abs(x) > 1.0
+                "arcsec", "arccosec" -> abs(x) < 1.0
+                else -> false
             }
+            if (outOfRange) throw CalcException("$name uchun son noto'g'ri diapazonda")
             val rad = when (name) {
                 "arcsin" -> Math.asin(x)
                 "arccos" -> Math.acos(x)
+                "arcsec" -> Math.acos(1.0 / x)
+                "arccosec" -> Math.asin(1.0 / x)
                 "arctg" -> Math.atan(x)
                 else -> Math.PI / 2 - Math.atan(x)
             }

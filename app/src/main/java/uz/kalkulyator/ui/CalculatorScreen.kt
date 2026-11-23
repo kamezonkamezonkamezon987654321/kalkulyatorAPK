@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +40,7 @@ private fun scientificRows(inverse: Boolean) = listOf(
     if (inverse) listOf("inv", "arcsin", "arccos", "arctg", "arcctg", "ln")
     else listOf("inv", "sin", "cos", "tg", "ctg", "ln"),
     listOf("log", "√", "xʸ", "x²", "π", "e"),
+    if (inverse) listOf("arcsec", "arccosec", "!") else listOf("sec", "cosec", "!"),
 )
 
 private val SCIENTIFIC_KEYS = (scientificRows(false) + scientificRows(true)).flatten().toSet()
@@ -126,11 +128,15 @@ private fun Display(state: CalculatorUiState, modifier: Modifier) {
 private fun Keypad(scientific: Boolean, inverse: Boolean, onKey: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val height = if (scientific) 52.dp else 68.dp
-    val rows = if (scientific) scientificRows(inverse) + KEY_ROWS else KEY_ROWS
+    val rows = if (scientific) scientificRows(inverse).map { it + List(6 - it.size) { "" } } + KEY_ROWS else KEY_ROWS
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
+                    if (key.isEmpty()) {
+                        Spacer(Modifier.weight(1f))
+                        return@forEach
+                    }
                     val (bg, fg) = when (key) {
                         "C" -> colors.errorContainer to colors.onErrorContainer
                         "÷", "×", "−", "+" -> colors.primaryContainer to colors.onPrimaryContainer
@@ -165,7 +171,8 @@ private fun KeyButton(
         colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
     ) {
         val fontSize = when {
-            label.length >= 5 -> 13.sp
+            label.length >= 7 -> 10.sp
+            label.length >= 5 -> 12.sp
             label.length > 1 -> 17.sp
             else -> 24.sp
         }
