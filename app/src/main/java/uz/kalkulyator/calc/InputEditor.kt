@@ -1,11 +1,12 @@
 package uz.kalkulyator.calc
 
 object InputEditor {
-    const val OPERATORS = "+−×÷^"
+    const val OPERATORS = "+−×÷^CA"
     private const val CONSTANTS = "πe"
     // Longest first, so "arcsin(" is removed whole instead of matching its "sin(" suffix.
-    private val FUNCTION_TOKENS =
-        (ExpressionEvaluator.FUNCTIONS.map { "$it(" } + "√(").sortedByDescending { it.length }
+    private val REMOVABLE_TOKENS =
+        (ExpressionEvaluator.FUNCTIONS.map { "$it(" } + listOf("√(", "∛(", ExpressionEvaluator.RECIPROCAL))
+            .sortedByDescending { it.length }
 
     fun appendDigit(expr: String, digit: Char): String {
         if (endsWithValueCloser(expr)) return expr + "×" + digit
@@ -28,13 +29,21 @@ object InputEditor {
         if (base.isEmpty() || base.endsWith("(")) {
             return if (op == '−') base + op else expr
         }
-        if (op == '−' && expr.last() in "×÷^") return expr + op
+        if (op == '−' && expr.last() in "×÷^CA") return expr + op
         return base + op
     }
 
     fun appendPercent(expr: String): String = if (endsWithValue(expr)) "$expr%" else expr
 
     fun appendSquare(expr: String): String = if (endsWithValue(expr)) "$expr^2" else expr
+
+    fun appendCube(expr: String): String = if (endsWithValue(expr)) "$expr^3" else expr
+
+    fun appendReciprocal(expr: String): String =
+        if (endsWithValue(expr)) expr + ExpressionEvaluator.RECIPROCAL else expr
+
+    fun appendPower(expr: String, base: String): String =
+        if (startsNewValue(expr)) "$expr$base^" else "$expr×$base^"
 
     fun appendFactorial(expr: String): String = if (endsWithValue(expr)) "$expr!" else expr
 
@@ -54,7 +63,7 @@ object InputEditor {
     }
 
     fun backspace(expr: String): String {
-        val token = FUNCTION_TOKENS.firstOrNull { expr.endsWith(it) }
+        val token = REMOVABLE_TOKENS.firstOrNull { expr.endsWith(it) }
         return if (token != null) expr.dropLast(token.length) else expr.dropLast(1)
     }
 
@@ -64,11 +73,13 @@ object InputEditor {
     }
 
     private fun endsWithValue(expr: String): Boolean {
+        if (expr.endsWith(ExpressionEvaluator.RECIPROCAL)) return true
         val last = expr.lastOrNull() ?: return false
         return last in '0'..'9' || last == ')' || last == '.' || last == '%' || last == '!' || last in CONSTANTS
     }
 
     private fun endsWithValueCloser(expr: String): Boolean {
+        if (expr.endsWith(ExpressionEvaluator.RECIPROCAL)) return true
         val last = expr.lastOrNull() ?: return false
         return last == ')' || last == '%' || last == '!' || last in CONSTANTS
     }

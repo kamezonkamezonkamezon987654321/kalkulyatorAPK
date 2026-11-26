@@ -56,4 +56,12 @@ class InputEditorTest {
     @Test fun factorialAfterDigit() = assertEquals("5!", InputEditor.appendFactorial("5"))
     @Test fun factorialAfterOperatorIgnored() = assertEquals("5+", InputEditor.appendFactorial("5+"))
     @Test fun digitAfterFactorialMultiplies() = assertEquals("5!×3", InputEditor.appendDigit("5!", '3'))
+    @Test fun cubeAfterDigit() = assertEquals("2^3", InputEditor.appendCube("2"))
+    @Test fun reciprocalAfterDigit() = assertEquals("4⁻¹", InputEditor.appendReciprocal("4"))
+    @Test fun reciprocalOnEmptyIgnored() = assertEquals("", InputEditor.appendReciprocal(""))
+    @Test fun digitAfterReciprocalMultiplies() = assertEquals("4⁻¹×3", InputEditor.appendDigit("4⁻¹", '3'))
+    @Test fun backspaceRemovesReciprocal() = assertEquals("4", InputEditor.backspace("4⁻¹"))
+    @Test fun power10OnEmpty() = assertEquals("10^", InputEditor.appendPower("", "10"))
+    @Test fun power10AfterDigitMultiplies() = assertEquals("2×10^", InputEditor.appendPower("2", "10"))
+    @Test fun combinationOperator() = assertEquals("5C", InputEditor.appendOperator("5", 'C'))
 }

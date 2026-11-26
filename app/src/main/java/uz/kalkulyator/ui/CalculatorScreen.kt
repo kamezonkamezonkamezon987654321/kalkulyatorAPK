@@ -39,8 +39,9 @@ import uz.kalkulyator.calc.HistoryEntry
 private fun scientificRows(inverse: Boolean) = listOf(
     if (inverse) listOf("inv", "arcsin", "arccos", "arctg", "arcctg", "ln")
     else listOf("inv", "sin", "cos", "tg", "ctg", "ln"),
-    listOf("log", "√", "xʸ", "x²", "π", "e"),
-    if (inverse) listOf("arcsec", "arccosec", "!") else listOf("sec", "cosec", "!"),
+    listOf("log", "√", "∛", "xʸ", "x²", "x³"),
+    listOf("10ˣ", "eˣ", "1/x", "|x|", "π", "e"),
+    if (inverse) listOf("arcsec", "arccosec", "!", "nCr", "nPr") else listOf("sec", "cosec", "!", "nCr", "nPr"),
 )
 
 private val SCIENTIFIC_KEYS = (scientificRows(false) + scientificRows(true)).flatten().toSet()
@@ -127,7 +128,7 @@ private fun Display(state: CalculatorUiState, modifier: Modifier) {
 @Composable
 private fun Keypad(scientific: Boolean, inverse: Boolean, onKey: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val height = if (scientific) 52.dp else 68.dp
+    val height = if (scientific) 46.dp else 68.dp
     val rows = if (scientific) scientificRows(inverse).map { it + List(6 - it.size) { "" } } + KEY_ROWS else KEY_ROWS
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->

@@ -1,6 +1,7 @@
 package uz.kalkulyator.calc
 
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
 import kotlin.math.abs
@@ -22,12 +23,13 @@ object ExpressionEvaluator {
     private const val ZERO_EPS = 1e-12
     private const val MAX_EXACT_POWER = 9999
     private const val MAX_FACTORIAL = 1000
+    const val RECIPROCAL = "⁻¹"
 
     // "tan" is kept as an alias of "tg" so expressions saved in older history still evaluate.
     val FUNCTIONS = listOf(
         "sin", "cos", "tg", "ctg", "tan", "sec", "cosec",
         "arcsin", "arccos", "arctg", "arcctg", "arcsec", "arccosec",
-        "log", "ln",
+        "log", "ln", "abs",
     )
 
     fun evaluate(input: String, angle: AngleMode = AngleMode.DEG): BigDecimal {
@@ -111,7 +113,38 @@ object ExpressionEvaluator {
         private fun parseUnary(): BigDecimal {
             if (pos < s.length && s[pos] == '-') { pos++; return parseUnary().negate() }
             if (pos < s.length && s[pos] == '+') { pos++; return parseUnary() }
-            return parsePower()
+            return parseCombination()
+        }
+
+        private fun parseCombination(): BigDecimal {
+            var left = parsePower()
+            while (pos < s.length && (s[pos] == 'C' || s[pos] == 'A')) {
+                val op = s[pos]
+                pos++
+                left = combinatorics(op, left, parsePower())
+            }
+            return left
+        }
+
+        private fun combinatorics(op: Char, n: BigDecimal, k: BigDecimal): BigDecimal {
+            if (n.signum() < 0 || k.signum() < 0 || n.stripTrailingZeros().scale() > 0 || k.stripTrailingZeros().scale() > 0) {
+                throw CalcException("nCr va nPr faqat butun musbat sonlar uchun")
+            }
+            val nn = n.intValueExact()
+            val kk = k.intValueExact()
+            if (nn > MAX_FACTORIAL) throw CalcException("Son juda katta (maksimum $MAX_FACTORIAL)")
+            if (kk > nn) return BigDecimal.ZERO
+            var result = BigInteger.ONE
+            if (op == 'C') {
+                val r = minOf(kk, nn - kk)
+                for (i in 1..r) {
+                    result = result.multiply(BigInteger.valueOf((nn - r + i).toLong()))
+                        .divide(BigInteger.valueOf(i.toLong()))
+                }
+            } else {
+                for (i in 0 until kk) result = result.multiply(BigInteger.valueOf((nn - i).toLong()))
+            }
+            return BigDecimal(result)
         }
 
         private fun parsePower(): BigDecimal {
@@ -125,11 +158,20 @@ object ExpressionEvaluator {
 
         private fun parsePostfix(): BigDecimal {
             var value = parsePrimary()
-            while (pos < s.length && (s[pos] == '%' || s[pos] == '!')) {
-                value = if (s[pos] == '%') value.divide(HUNDRED, CALC_MC) else factorial(value)
-                pos++
+            while (pos < s.length) {
+                value = when {
+                    s[pos] == '%' -> { pos++; value.divide(HUNDRED, CALC_MC) }
+                    s[pos] == '!' -> { pos++; factorial(value) }
+                    s.startsWith(RECIPROCAL, pos) -> { pos += RECIPROCAL.length; reciprocal(value) }
+                    else -> return value
+                }
             }
             return value
+        }
+
+        private fun reciprocal(value: BigDecimal): BigDecimal {
+            if (value.signum() == 0) throw CalcException("Nolga bo'lish mumkin emas")
+            return BigDecimal.ONE.divide(value, CALC_MC)
         }
 
         private fun factorial(value: BigDecimal): BigDecimal {
@@ -149,6 +191,7 @@ object ExpressionEvaluator {
             return when {
                 c == '(' -> { pos++; parseGroupRest() }
                 c == '√' -> { pos++; sqrt(parsePostfix()) }
+                c == '∛' -> { pos++; cubeRoot(parsePostfix()) }
                 c in '0'..'9' || c == '.' -> parseNumber()
                 c.isLetter() -> parseWord()
                 else -> throw CalcException("Kutilmagan belgi: '$c'")
@@ -179,6 +222,7 @@ object ExpressionEvaluator {
             return when (word) {
                 "sin", "cos", "tg", "ctg", "tan", "sec", "cosec" -> trig(word, arg)
                 "arcsin", "arccos", "arctg", "arcctg", "arcsec", "arccosec" -> inverseTrig(word, arg)
+                "abs" -> arg.abs()
                 "log" -> logarithm(arg, Math::log10)
                 else -> logarithm(arg, Math::log)
             }
@@ -241,6 +285,8 @@ object ExpressionEvaluator {
             if (arg.signum() <= 0) throw CalcException("Logarifm faqat musbat son uchun")
             return fromDouble(fn(arg.toDouble()))
         }
+
+        private fun cubeRoot(arg: BigDecimal): BigDecimal = fromDouble(Math.cbrt(arg.toDouble()))
 
         private fun sqrt(arg: BigDecimal): BigDecimal {
             if (arg.signum() < 0) throw CalcException("Manfiy sondan ildiz yo'q")
