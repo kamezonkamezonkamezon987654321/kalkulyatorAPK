@@ -1,5 +1,6 @@
 package uz.kalkulyator.calc
 
+import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -16,6 +17,15 @@ class ExpressionEvaluatorTest {
             // expected
         }
     }
+
+    private fun calcWith(expr: String, vars: Map<Char, BigDecimal>) =
+        ExpressionEvaluator.format(ExpressionEvaluator.evaluate(expr, AngleMode.DEG, vars))
+
+    @Test fun variableValue() = assertEquals("11", calcWith("2×x+3", mapOf('x' to BigDecimal(4))))
+    @Test fun variableWithRoot() = assertEquals("2.8284271247462", calcWith("2×√y", mapOf('y' to BigDecimal(2))))
+    @Test fun variableAsRootDegree() = assertEquals("2", calcWith("x√32", mapOf('x' to BigDecimal(5))))
+    @Test fun twoVariables() = assertEquals("7", calcWith("x+y", mapOf('x' to BigDecimal(3), 'y' to BigDecimal(4))))
+    @Test fun missingVariableFails() = assertFails("x+1")
 
     @Test fun precedence() = assertEquals("14", calc("2+3×4"))
     @Test fun parentheses() = assertEquals("20", calc("(2+3)×4"))

@@ -2,7 +2,7 @@ package uz.kalkulyator.calc
 
 object InputEditor {
     const val OPERATORS = "+−×÷^CA√"
-    private const val CONSTANTS = "πe"
+    private const val CONSTANTS = "πexyz"
     // Longest first, so "arcsin(" is removed whole instead of matching its "sin(" suffix.
     private val REMOVABLE_TOKENS =
         (ExpressionEvaluator.FUNCTIONS.map { "$it(" } + listOf("√(", "∛(", ExpressionEvaluator.RECIPROCAL))

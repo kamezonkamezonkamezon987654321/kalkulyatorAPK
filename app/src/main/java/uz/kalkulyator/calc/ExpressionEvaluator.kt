@@ -32,8 +32,12 @@ object ExpressionEvaluator {
         "log", "ln", "abs",
     )
 
-    fun evaluate(input: String, angle: AngleMode = AngleMode.DEG): BigDecimal {
-        val parser = Parser(normalize(input), angle)
+    fun evaluate(
+        input: String,
+        angle: AngleMode = AngleMode.DEG,
+        variables: Map<Char, BigDecimal> = emptyMap(),
+    ): BigDecimal {
+        val parser = Parser(normalize(input), angle, variables)
         try {
             val value = parser.parseExpression()
             parser.expectEnd()
@@ -74,7 +78,11 @@ object ExpressionEvaluator {
     //   postfix = primary '%'*
     //   primary = number | constant | '(' expr ')' | func '(' expr ')' | '√' postfix
     // A missing ')' at the end of input is closed implicitly.
-    private class Parser(private val s: String, private val angle: AngleMode) {
+    private class Parser(
+        private val s: String,
+        private val angle: AngleMode,
+        private val variables: Map<Char, BigDecimal>,
+    ) {
         private var pos = 0
 
         fun expectEnd() {
@@ -225,6 +233,9 @@ object ExpressionEvaluator {
             when (word) {
                 "π" -> return PI
                 "e" -> return E
+            }
+            if (word.length == 1 && word[0] in "xyz") {
+                return variables[word[0]] ?: throw CalcException("$word qiymatini kiriting")
             }
             if (word !in FUNCTIONS) throw CalcException("Noma'lum funksiya: $word")
             if (pos >= s.length || s[pos] != '(') throw CalcException("$word dan keyin '(' kerak")

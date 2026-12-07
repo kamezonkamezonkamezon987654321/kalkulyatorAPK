@@ -17,8 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +43,7 @@ private fun scientificRows(inverse: Boolean) = listOf(
     if (inverse) listOf("inv", "arcsin", "arccos", "arctg", "arcctg", "ln")
     else listOf("inv", "sin", "cos", "tg", "ctg", "ln"),
     listOf("log", "√", "∛", "xʸ", "x²", "x³"),
+    listOf("x", "y", "z"),
     listOf("10ˣ", "eˣ", "1/x", "|x|", "π", "e"),
     if (inverse) listOf("arcsec", "arccosec", "!", "nCr", "nPr", "ʸ√") else listOf("sec", "cosec", "!", "nCr", "nPr", "ʸ√"),
 )
@@ -90,9 +94,28 @@ fun CalculatorScreen(vm: CalculatorViewModel = viewModel()) {
             if (state.showHistory) {
                 HistoryList(state.history, vm::useHistoryEntry, Modifier.weight(1f))
             } else {
+                if (state.scientific && state.showVariables) {
+                    VariableInputs(state.variables, vm::setVariable)
+                }
                 Display(state, Modifier.weight(1f))
                 Keypad(state.scientific, state.inverse, vm::onKey)
             }
+        }
+    }
+}
+
+@Composable
+private fun VariableInputs(values: Map<Char, String>, onChange: (Char, String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf('x', 'y', 'z').forEach { name ->
+            OutlinedTextField(
+                value = values[name].orEmpty(),
+                onValueChange = { onChange(name, it) },
+                label = { Text(name.toString()) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

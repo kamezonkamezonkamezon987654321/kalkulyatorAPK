@@ -24,6 +24,8 @@ data class CalculatorUiState(
     val scientific: Boolean = false,
     val inverse: Boolean = false,
     val angleMode: AngleMode = AngleMode.DEG,
+    val variables: Map<Char, String> = emptyMap(),
+    val showVariables: Boolean = false,
 )
 
 class CalculatorViewModel(application: Application) : AndroidViewModel(application) {
@@ -68,7 +70,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             "nPr" -> InputEditor.appendOperator(expr, 'A')
             "ʸ√" -> InputEditor.appendOperator(expr, '√')
             "√" -> InputEditor.appendFunction(fresh, "√")
-            "π", "e" -> InputEditor.appendConstant(fresh, key.single())
+            "π", "e", "x", "y", "z" -> InputEditor.appendConstant(fresh, key.single())
             in ExpressionEvaluator.FUNCTIONS -> InputEditor.appendFunction(fresh, key)
             else -> {
                 val c = key.single()
@@ -81,6 +83,15 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     fun toggleHistory() = _state.update { it.copy(showHistory = !it.showHistory) }
 
+    fun toggleVariables() = _state.update { it.copy(showVariables = !it.showVariables) }
+
+    fun setVariable(name: Char, text: String) {
+        _state.update { current ->
+            val variables = current.variables + (name to text)
+            current.copy(variables = variables, preview = preview(current.expression, current.angleMode, variables))
+        }
+    }
+
     fun toggleScientific() {
         val scientific = !_state.value.scientific
         prefs.edit().putBoolean(KEY_SCIENTIFIC, scientific).apply()
@@ -90,7 +101,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun toggleAngleMode() {
         val mode = if (_state.value.angleMode == AngleMode.DEG) AngleMode.RAD else AngleMode.DEG
         prefs.edit().putBoolean(KEY_RADIANS, mode == AngleMode.RAD).apply()
-        _state.update { it.copy(angleMode = mode, preview = preview(it.expression, mode)) }
+        _state.update { it.copy(angleMode = mode, preview = preview(it.expression, mode, it.variables)) }
     }
 
     fun clearHistory() {
@@ -106,7 +117,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun setExpression(expr: String) {
         justEvaluated = false
-        _state.update { it.copy(expression = expr, preview = preview(expr, it.angleMode), error = null) }
+        _state.update { it.copy(expression = expr, preview = preview(expr, it.angleMode, it.variables), error = null) }
     }
 
     private fun evaluate() {
@@ -114,7 +125,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         val expr = current.expression
         if (expr.isEmpty()) return
         try {
-            val result = display(ExpressionEvaluator.evaluate(expr, current.angleMode))
+            val result = display(ExpressionEvaluator.evaluate(expr, current.angleMode, parsed(current.variables)))
             val history = if (result == expr) current.history
             else (listOf(HistoryEntry(expr, result)) + current.history).take(HistoryStore.MAX_ENTRIES)
             store.save(history)
@@ -125,14 +136,19 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    private fun preview(expr: String, angle: AngleMode): String {
+    private fun preview(expr: String, angle: AngleMode, variables: Map<Char, String>): String {
         if (expr.all { it in '0'..'9' || it == '.' }) return ""
         return try {
-            display(ExpressionEvaluator.evaluate(expr, angle)).takeIf { it != expr } ?: ""
+            display(ExpressionEvaluator.evaluate(expr, angle, parsed(variables))).takeIf { it != expr } ?: ""
         } catch (e: CalcException) {
             ""
         }
     }
+
+    private fun parsed(variables: Map<Char, String>): Map<Char, BigDecimal> =
+        variables.mapNotNull { (name, text) ->
+            text.trim().replace(',', '.').toBigDecimalOrNull()?.let { name to it }
+        }.toMap()
 
     private fun display(value: BigDecimal) = ExpressionEvaluator.format(value).replace('-', '−')
 

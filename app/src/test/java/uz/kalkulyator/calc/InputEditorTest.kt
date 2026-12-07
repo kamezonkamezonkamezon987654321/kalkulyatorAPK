@@ -65,5 +65,7 @@ class InputEditorTest {
     @Test fun power10AfterDigitMultiplies() = assertEquals("2×10^", InputEditor.appendPower("2", "10"))
     @Test fun combinationOperator() = assertEquals("5C", InputEditor.appendOperator("5", 'C'))
     @Test fun rootOperator() = assertEquals("5√", InputEditor.appendOperator("5", '√'))
+    @Test fun variableAfterDigitMultiplies() = assertEquals("2×x", InputEditor.appendConstant("2", 'x'))
+    @Test fun digitAfterVariableMultiplies() = assertEquals("x×2", InputEditor.appendDigit("x", '2'))
     @Test fun digitAfterRootOperatorContinues() = assertEquals("5√3", InputEditor.appendDigit("5√", '3'))
 }
