@@ -118,12 +118,23 @@ object ExpressionEvaluator {
 
         private fun parseCombination(): BigDecimal {
             var left = parsePower()
-            while (pos < s.length && (s[pos] == 'C' || s[pos] == 'A')) {
+            while (pos < s.length && s[pos] in "CA√") {
                 val op = s[pos]
                 pos++
-                left = combinatorics(op, left, parsePower())
+                val right = parsePower()
+                left = if (op == '√') root(left, right) else combinatorics(op, left, right)
             }
             return left
+        }
+
+        private fun root(degree: BigDecimal, x: BigDecimal): BigDecimal {
+            if (degree.signum() == 0) throw CalcException("0-darajali ildiz bo'lmaydi")
+            val n = degree.toDouble()
+            val v = x.toDouble()
+            if (v >= 0) return fromDouble(Math.pow(v, 1.0 / n))
+            val isOddInteger = degree.stripTrailingZeros().scale() <= 0 && degree.toBigInteger().testBit(0)
+            if (!isOddInteger) throw CalcException("Manfiy sondan juft darajali ildiz yo'q")
+            return fromDouble(-Math.pow(-v, 1.0 / n))
         }
 
         private fun combinatorics(op: Char, n: BigDecimal, k: BigDecimal): BigDecimal {

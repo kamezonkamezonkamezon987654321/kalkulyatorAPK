@@ -1,7 +1,7 @@
 package uz.kalkulyator.calc
 
 object InputEditor {
-    const val OPERATORS = "+−×÷^CA"
+    const val OPERATORS = "+−×÷^CA√"
     private const val CONSTANTS = "πe"
     // Longest first, so "arcsin(" is removed whole instead of matching its "sin(" suffix.
     private val REMOVABLE_TOKENS =
@@ -29,7 +29,7 @@ object InputEditor {
         if (base.isEmpty() || base.endsWith("(")) {
             return if (op == '−') base + op else expr
         }
-        if (op == '−' && expr.last() in "×÷^CA") return expr + op
+        if (op == '−' && expr.last() in "×÷^CA√") return expr + op
         return base + op
     }
 

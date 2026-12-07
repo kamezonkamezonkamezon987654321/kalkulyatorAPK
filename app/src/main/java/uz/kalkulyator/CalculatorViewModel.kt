@@ -66,6 +66,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             "eˣ" -> InputEditor.appendPower(fresh, "e")
             "nCr" -> InputEditor.appendOperator(expr, 'C')
             "nPr" -> InputEditor.appendOperator(expr, 'A')
+            "ʸ√" -> InputEditor.appendOperator(expr, '√')
             "√" -> InputEditor.appendFunction(fresh, "√")
             "π", "e" -> InputEditor.appendConstant(fresh, key.single())
             in ExpressionEvaluator.FUNCTIONS -> InputEditor.appendFunction(fresh, key)

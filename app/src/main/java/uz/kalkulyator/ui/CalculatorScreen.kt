@@ -41,7 +41,7 @@ private fun scientificRows(inverse: Boolean) = listOf(
     else listOf("inv", "sin", "cos", "tg", "ctg", "ln"),
     listOf("log", "√", "∛", "xʸ", "x²", "x³"),
     listOf("10ˣ", "eˣ", "1/x", "|x|", "π", "e"),
-    if (inverse) listOf("arcsec", "arccosec", "!", "nCr", "nPr") else listOf("sec", "cosec", "!", "nCr", "nPr"),
+    if (inverse) listOf("arcsec", "arccosec", "!", "nCr", "nPr", "ʸ√") else listOf("sec", "cosec", "!", "nCr", "nPr", "ʸ√"),
 )
 
 private val SCIENTIFIC_KEYS = (scientificRows(false) + scientificRows(true)).flatten().toSet()

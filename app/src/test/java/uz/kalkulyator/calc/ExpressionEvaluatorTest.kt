@@ -87,6 +87,13 @@ class ExpressionEvaluatorTest {
     @Test fun arcsecOutOfRangeFails() = assertFails("arcsec(0.5)")
     @Test fun arccosecOutOfRangeFails() = assertFails("arccosec(−0.5)")
 
+    @Test fun nthRoot() = assertEquals("2", calc("5√32"))
+    @Test fun nthRootOfNegativeOddDegree() = assertEquals("-2", calc("3√(−8)"))
+    @Test fun squareRootViaNthRoot() = assertEquals("4", calc("2√16"))
+    @Test fun irrationalNthRoot() = assertEquals("1.4142135623731", calc("2√2"))
+    @Test fun nthRootOfNegativeEvenFails() = assertFails("4√(−16)")
+    @Test fun nthRootZeroDegreeFails() = assertFails("0√8")
+
     @Test fun absolute() = assertEquals("5", calc("abs(−5)"))
     @Test fun cubeRoot() = assertEquals("3", calc("∛(27)"))
     @Test fun cubeRootNegative() = assertEquals("-2", calc("∛(−8)"))
